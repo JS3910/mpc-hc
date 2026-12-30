@@ -2479,12 +2479,12 @@ void CAppSettings::LoadSettings()
         // fix incorrect HWA setting, if user only changed renderer
         if (iDSVideoRendererType == VIDRNDT_DS_MPCVR) {
             DWORD regval;
-            if (ReadRegistryDWORD(HKEY_CURRENT_USER, L"Software\\MPC-BE Filters\\MPC Video Renderer", L"UseD3D11", regval) && (regval == 1)) {
+            if (ReadRegistryDWORD(HKEY_CURRENT_USER, MPCVR_REGKEY, L"UseD3D11", regval) && (regval == 1)) {
                 if (pApp->GetProfileInt(IDS_R_INTERNAL_LAVVIDEO_HWACCEL, _T("HWAccel"), -1) == HWAccel_DXVA2Native) {
                     if (gpuinfo.SupportD3D11VA()) {
                         pApp->WriteProfileInt(IDS_R_INTERNAL_LAVVIDEO_HWACCEL, _T("HWAccel"), HWAccel_D3D11);
                     } else {
-                        WriteRegistryDWORD(HKEY_CURRENT_USER, L"Software\\MPC-BE Filters\\MPC Video Renderer", L"UseD3D11", 0);
+                        WriteRegistryDWORD(HKEY_CURRENT_USER, MPCVR_REGKEY, L"UseD3D11", 0);
                     }
                 }
             }
@@ -2500,12 +2500,12 @@ void CAppSettings::LoadSettings()
                 iDSVideoRendererType = VIDRNDT_DS_MPCVR;
                 bool softwaredec = (pApp->GetProfileInt(IDS_R_INTERNAL_LAVVIDEO_HWACCEL, _T("HWAccel"), -1) == HWAccel_None);
                 if (gpuinfo.SupportD3D11VA()) {
-                    WriteRegistryDWORD(HKEY_CURRENT_USER, L"Software\\MPC-BE Filters\\MPC Video Renderer", L"UseD3D11", 1);
+                    WriteRegistryDWORD(HKEY_CURRENT_USER, MPCVR_REGKEY, L"UseD3D11", 1);
                     if (!softwaredec) {
                         pApp->WriteProfileInt(IDS_R_INTERNAL_LAVVIDEO_HWACCEL, _T("HWAccel"), HWAccel_D3D11);
                     }
                 } else {
-                    WriteRegistryDWORD(HKEY_CURRENT_USER, L"Software\\MPC-BE Filters\\MPC Video Renderer", L"UseD3D11", 0);
+                    WriteRegistryDWORD(HKEY_CURRENT_USER, MPCVR_REGKEY, L"UseD3D11", 0);
                     if (!softwaredec) {
                         pApp->WriteProfileInt(IDS_R_INTERNAL_LAVVIDEO_HWACCEL, _T("HWAccel"), HWAccel_DXVA2Native);
                     }
