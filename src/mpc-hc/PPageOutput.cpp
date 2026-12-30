@@ -347,7 +347,7 @@ BOOL CPPageOutput::OnApply()
         if (m_iDSVideoRendererType == VIDRNDT_DS_MPCVR) {
             GPUDetect gpuinfo = GPUDetect();
             if (gpuinfo.SupportD3D11VA()) {
-                WriteRegistryDWORD(HKEY_CURRENT_USER, L"Software\\MPC-BE Filters\\MPC Video Renderer", L"UseD3D11", 1);
+                WriteRegistryDWORD(HKEY_CURRENT_USER, MPCVR_REGKEY, L"UseD3D11", 1);
                 if (curhwa > HWAccel_None) {
                     pApp->WriteProfileInt(IDS_R_INTERNAL_LAVVIDEO_HWACCEL, _T("HWAccel"), HWAccel_D3D11);
                     if (!needcopyback && (-1 != pApp->GetProfileInt(IDS_R_INTERNAL_LAVVIDEO_HWACCEL, _T("HWAccelDeviceD3D11"), -1))) {
@@ -357,7 +357,7 @@ BOOL CPPageOutput::OnApply()
                     }
                 }
             } else {
-                WriteRegistryDWORD(HKEY_CURRENT_USER, L"Software\\MPC-BE Filters\\MPC Video Renderer", L"UseD3D11", 0);
+                WriteRegistryDWORD(HKEY_CURRENT_USER, MPCVR_REGKEY, L"UseD3D11", 0);
                 if (curhwa == HWAccel_D3D11) {
                     if (needcopyback) {
                         pApp->WriteProfileInt(IDS_R_INTERNAL_LAVVIDEO_HWACCEL, _T("HWAccel"), HWAccel_DXVA2CopyBack);

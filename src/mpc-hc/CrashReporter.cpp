@@ -201,7 +201,7 @@ void CrashReporter::UpdatePlaybackInfo(int videoRenderer, int mpcvrRenderType, i
     v.Format(L"%d", videoRenderer);
     if (videoRenderer == VIDRNDT_DS_MPCVR) {
         DWORD useD3D11 = 0;
-        ReadRegistryDWORD(HKEY_CURRENT_USER, L"Software\\MPC-BE Filters\\MPC Video Renderer", L"UseD3D11", useD3D11);
+        ReadRegistryDWORD(HKEY_CURRENT_USER, MPCVR_REGKEY, L"UseD3D11", useD3D11);
         // renderType: 9 or 11, 0 before the input pin connects
         v.AppendFormat(L" UseD3D11=%lu renderType=%d", useD3D11, mpcvrRenderType);
     }

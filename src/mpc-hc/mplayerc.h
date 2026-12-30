@@ -301,6 +301,8 @@ public:
     afx_msg void OnHelpShowcommandlineswitches();
 };
 
+// Where our build of MPC Video Renderer keeps its settings (OPT_REGKEY_VIDEORENDERER in its source).
+#define MPCVR_REGKEY L"Software\\MPC-VR\\MPC Video Renderer"
 bool ReadRegistryDWORD(HKEY hKeyRoot, const wchar_t* subKey, const wchar_t* valueName, DWORD& value);
 bool ReadRegistryString(HKEY hKeyRoot, LPCWSTR subKey, LPCWSTR valueName, CString& value);
 bool WriteRegistryDWORD(HKEY hKeyRoot, LPCWSTR subKey, LPCWSTR valueName, DWORD value);

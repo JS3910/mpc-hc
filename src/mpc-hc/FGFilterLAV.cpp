@@ -699,10 +699,10 @@ void CFGFilterLAVVideo::Settings::LoadSettings()
 
              if (AfxGetAppSettings().iDSVideoRendererType == VIDRNDT_DS_MPCVR) {
                  if (gpuinfo.SupportD3D11VA()) {
-                     WriteRegistryDWORD(HKEY_CURRENT_USER, L"Software\\MPC-BE Filters\\MPC Video Renderer", L"UseD3D11", 1);
+                     WriteRegistryDWORD(HKEY_CURRENT_USER, MPCVR_REGKEY, L"UseD3D11", 1);
                      dwHWAccel = HWAccel_D3D11;
                  } else {
-                     WriteRegistryDWORD(HKEY_CURRENT_USER, L"Software\\MPC-BE Filters\\MPC Video Renderer", L"UseD3D11", 0);
+                     WriteRegistryDWORD(HKEY_CURRENT_USER, MPCVR_REGKEY, L"UseD3D11", 0);
                  }
              } else if (AfxGetAppSettings().iDSVideoRendererType == VIDRNDT_DS_MADVR) {
                  dwHWAccel = HWAccel_DXVA2CopyBack;

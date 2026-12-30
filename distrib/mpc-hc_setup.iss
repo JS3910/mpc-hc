@@ -488,8 +488,8 @@ begin
   RegDeleteKeyIfEmpty(HKCU, 'Software\MPC-HC');
 
   #if INCLUDE_MPCVR
-  RegDeleteKeyIncludingSubkeys(HKCU, 'Software\MPC-BE Filters\MPC Video Renderer');
-  RegDeleteKeyIfEmpty(HKCU, 'Software\MPC-BE Filters');  
+  RegDeleteKeyIncludingSubkeys(HKCU, 'Software\MPC-VR\MPC Video Renderer');
+  RegDeleteKeyIfEmpty(HKCU, 'Software\MPC-VR');  
   #endif
 end;
 
