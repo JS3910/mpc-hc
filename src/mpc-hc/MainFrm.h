@@ -181,7 +181,8 @@ public:
         DVBINFO_UPDATE,
         STATUS_ERASE,
         PLACE_FULLSCREEN_UNDER_ACTIVE_WINDOW,
-        AUTOFIT_TIMEOUT
+        AUTOFIT_TIMEOUT,
+        VR_REDRAW
     };
     OneTimeTimerPool<TimerOneTimeSubscriber> m_timerOneTime;
 

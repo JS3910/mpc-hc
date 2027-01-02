@@ -20,6 +20,7 @@
 
 #include "stdafx.h"
 #include "VRCore.h"
+#include <algorithm>
 #include <cmath>
 
 namespace VR
@@ -37,13 +38,25 @@ namespace VR
 
     void View::TurnTo(double yaw, double pitch)
     {
-        m_yaw = yaw;
-        m_pitch = pitch;
+        // the turning limit: the edge of the picture in the middle of the window, and straight up and down
+        m_yaw = std::clamp(yaw, -90.0, 90.0);
+        m_pitch = std::clamp(pitch, -90.0, 90.0);
     }
 
     void View::SetFoV(double fov)
     {
         m_fov = fov;
+    }
+
+    bool View::Drag(double dx, double dy, double height)
+    {
+        if (height <= 0) {
+            return false; // no picture to drag, in a minimized window for example
+        }
+        const double yaw = m_yaw, pitch = m_pitch;
+        const double perPixel = m_fov * 2.4 / height;
+        TurnTo(yaw - dx * perPixel, pitch + dy * perPixel);
+        return m_yaw != yaw || m_pitch != pitch;
     }
 
     Part View::FramePart() const
@@ -77,5 +90,45 @@ namespace VR
         v.edge[0] = float(PI / 2);
         v.edge[1] = 1e9f; // no edge: the picture reaches straight up and straight down
         return v;
+    }
+
+    bool Press::Move(int x, int y, int& dx, int& dy)
+    {
+        if (!m_bDrag) {
+            const int nearestX = std::clamp(x, m_x - m_width, m_x + m_width);
+            const int nearestY = std::clamp(y, m_y - m_height, m_y + m_height);
+            if (x == nearestX && y == nearestY) {
+                return false;
+            }
+            m_bDrag = true;
+            m_x = nearestX;
+            m_y = nearestY;
+        }
+        dx = x - m_x;
+        dy = y - m_y;
+        m_x = x;
+        m_y = y;
+        return true;
+    }
+
+    DrawPace::Next DrawPace::Changed(double now, double refresh, bool bOthersWait)
+    {
+        if (!bOthersWait && now - m_last >= refresh) {
+            m_last = now;
+            m_bChanged = false;
+            return Next::DRAW;
+        }
+        m_bChanged = true;
+        if (m_bTimer) {
+            return Next::WAIT;
+        }
+        m_bTimer = true;
+        return Next::START_TIMER;
+    }
+
+    DrawPace::Next DrawPace::TimerFired(double now, double refresh)
+    {
+        m_bTimer = false;
+        return m_bChanged ? Changed(now, refresh, false) : Next::WAIT;
     }
 }

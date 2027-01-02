@@ -62,6 +62,8 @@
     <ClCompile Include="stdafx.cpp">
       <PrecompiledHeader>Create</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="test_Drag.cpp" />
+    <ClCompile Include="test_DrawPace.cpp" />
     <ClCompile Include="test_Picture.cpp" />
     <ClCompile Include="test_Sampling.cpp" />
     <ClCompile Include="test_View.cpp" />

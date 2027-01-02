@@ -27,7 +27,8 @@ struct CPlayerGraph;
 
 // VR view: one eye of a VR video as a flat picture, drawn by a shader in the renderer's resize
 // step. The maths is in VRCore.cpp and the shader in VRShader.cpp; this decides when VR view is
-// on and says so. Composed into CMainFrame, which routes its commands here from OnCmdMsg.
+// on and says so, and turns the direction. Composed into CMainFrame, which routes its commands
+// here from OnCmdMsg.
 class CVRController : public CCmdTarget
 {
     CMainFrame& m_frame;
@@ -35,15 +36,21 @@ class CVRController : public CCmdTarget
 
     bool m_bOn;
     VR::View m_view;
+    VR::DrawPace m_pace;
 
     void SwitchOn();
     void SwitchOff();
     void ShowMessage(LPCWSTR text, bool bProblem);
 
+    void RequestRedraw(bool bByTimer = false);
+    void StopRedraw();
+
 public:
     explicit CVRController(CMainFrame& frame);
 
     bool IsOn() const { return m_bOn; }
+
+    void Drag(int dx, int dy); // the picture, by so many pixels to the right and down
 
     void OnFileClosed();
 

@@ -21,7 +21,9 @@
 #include "stdafx.h"
 #include "VRController.h"
 #include "MainFrm.h"
+#include "Monitors.h"
 #include "mplayerc.h"
+#include <chrono>
 
 BEGIN_MESSAGE_MAP(CVRController, CCmdTarget)
     ON_COMMAND(ID_VRVIEW_TOGGLE, OnToggle)
@@ -73,6 +75,7 @@ void CVRController::SwitchOn()
 
 void CVRController::SwitchOff()
 {
+    StopRedraw();
     m_graph.m_pCAP3->ClearResizeShader();
     m_bOn = false;
     m_frame.MoveVideoWindow();
@@ -88,9 +91,45 @@ void CVRController::ShowMessage(LPCWSTR text, bool bProblem)
     m_frame.SendStatusMessage(text, 3000, bProblem && !AfxGetAppSettings().fShowOSD);
 }
 
+void CVRController::Drag(int dx, int dy)
+{
+    if (m_view.Drag(dx, dy, m_frame.m_pVideoWnd->GetVideoRect().Height())) {
+        RequestRedraw();
+    }
+}
+
+// Draws what has changed in m_view, now or soon: see VR::DrawPace. Only then the renderer hears of
+// it, because giving it new values can take as long as a frame that is being drawn.
+void CVRController::RequestRedraw(bool bByTimer/* = false*/)
+{
+    CString monitor;
+    CMonitors::GetNearestMonitor(m_frame.m_pVideoWnd).GetName(monitor);
+    DisplayMode mode;
+    const double refresh = 1.0 / (CMainFrame::GetCurDispMode(monitor, mode) && mode.freq > 1 ? mode.freq : 60);
+    const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    const bool bOthersWait = HIWORD(GetQueueStatus(QS_PAINT | QS_TIMER)) != 0;
+
+    const auto next = bByTimer ? m_pace.TimerFired(now, refresh) : m_pace.Changed(now, refresh, bOthersWait);
+    if (next == VR::DrawPace::Next::DRAW) {
+        const VR::Part part = m_view.FramePart();
+        const VR::ShaderValues values = m_view.Values();
+        m_graph.m_pCAP3->ChangeResizeShader(nullptr, &part.left, &values, sizeof(values));
+        m_frame.RepaintVideo(true);
+    } else if (next == VR::DrawPace::Next::START_TIMER) {
+        m_frame.m_timerOneTime.Subscribe(CMainFrame::TimerOneTimeSubscriber::VR_REDRAW, [this] { RequestRedraw(true); }, 10);
+    }
+}
+
+void CVRController::StopRedraw()
+{
+    m_frame.m_timerOneTime.Unsubscribe(CMainFrame::TimerOneTimeSubscriber::VR_REDRAW);
+    m_pace.TimerStopped();
+}
+
 void CVRController::OnFileClosed()
 {
     // nothing to clear in the renderer, which is gone by now
+    StopRedraw();
     m_bOn = false;
     m_view = {};
 }

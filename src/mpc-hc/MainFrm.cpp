@@ -5150,6 +5150,11 @@ LRESULT CMainFrame::OnMPCVRSwitchFullscreen(WPARAM wParam, LPARAM lParam)
     const auto& s = AfxGetAppSettings();
     m_bIsMPCVRExclusiveMode = static_cast<bool>(wParam);
 
+    // the renderer has made its window anew, so this has to be done again, see OpenSetupVideo()
+    for (CWnd* pWnd = m_pVideoWnd->GetWindow(GW_CHILD); pWnd; pWnd = pWnd->GetNextWindow()) {
+        pWnd->EnableWindow(FALSE);
+    }
+
     m_OSD.Stop();
     if (m_bIsMPCVRExclusiveMode) {
         TRACE(L"MPCVR exclusive full screen\n");

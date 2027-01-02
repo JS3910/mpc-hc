@@ -60,6 +60,9 @@ namespace VR
     public:
         void TurnTo(double yaw, double pitch);
         void SetFoV(double fov);
+        // The picture follows the hand, this many pixels to the right and down in a window of this
+        // height, so the direction goes left and up. True if it changed.
+        bool Drag(double dx, double dy, double height);
         double Yaw() const { return m_yaw; }
         double Pitch() const { return m_pitch; }
         double FoV() const { return m_fov; }
@@ -67,5 +70,39 @@ namespace VR
         Part FramePart() const;
         double EyeAspect() const; // width / height that part is shown with, also if it is squeezed in the frame
         ShaderValues Values() const;
+    };
+
+    // The left button, held down in the picture: a click until the pointer has moved further than
+    // Windows allows for one, and a drag from then on, also when the pointer comes back.
+    class Press
+    {
+        int m_x, m_y; // of the press, and in a drag of the pointer
+        int m_width, m_height; // how far a click may move to each side
+        bool m_bDrag = false;
+
+    public:
+        Press(int x, int y, int width, int height) : m_x(x), m_y(y), m_width(width), m_height(height) {}
+
+        // The pointer has moved. False for a click. For a drag, how far since the last call; at
+        // first since the nearest point of a click, so that the picture starts without a jump.
+        bool Move(int x, int y, int& dx, int& dy);
+        bool IsDrag() const { return m_bDrag; }
+    };
+
+    // When to draw a change: at once, but not twice within a refresh of the screen, and not before
+    // timers and paintings that wait, which would never get a turn while the mouse keeps moving.
+    // What has to wait is drawn by a timer, so the last change is always seen. The caller has the
+    // clock, in seconds, and the timer, and does the drawing.
+    class DrawPace
+    {
+        double m_last = -1e9; // when the last drawing began
+        bool m_bChanged = false; // since then
+        bool m_bTimer = false; // is running
+
+    public:
+        enum class Next { WAIT, DRAW, START_TIMER };
+        Next Changed(double now, double refresh, bool bOthersWait);
+        Next TimerFired(double now, double refresh);
+        void TimerStopped() { m_bTimer = false; }
     };
 }
