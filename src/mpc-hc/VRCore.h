@@ -71,4 +71,21 @@ namespace VR
         double EyeAspect() const; // width / height that part is shown with, also if it is squeezed in the frame
         ShaderValues Values() const;
     };
+
+    // The left button, held down in the picture: a click until the pointer has moved further than
+    // Windows allows for one, and a drag from then on, also when the pointer comes back.
+    class Press
+    {
+        int m_x, m_y; // of the press, and in a drag of the pointer
+        int m_width, m_height; // how far a click may move to each side
+        bool m_bDrag = false;
+
+    public:
+        Press(int x, int y, int width, int height) : m_x(x), m_y(y), m_width(width), m_height(height) {}
+
+        // The pointer has moved. False for a click. For a drag, how far since the last call; at
+        // first since the nearest point of a click, so that the picture starts without a jump.
+        bool Move(int x, int y, int& dx, int& dy);
+        bool IsDrag() const { return m_bDrag; }
+    };
 }

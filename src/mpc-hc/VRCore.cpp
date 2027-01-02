@@ -91,4 +91,23 @@ namespace VR
         v.edge[1] = 1e9f; // no edge: the picture reaches straight up and straight down
         return v;
     }
+
+    bool Press::Move(int x, int y, int& dx, int& dy)
+    {
+        if (!m_bDrag) {
+            const int nearestX = std::clamp(x, m_x - m_width, m_x + m_width);
+            const int nearestY = std::clamp(y, m_y - m_height, m_y + m_height);
+            if (x == nearestX && y == nearestY) {
+                return false;
+            }
+            m_bDrag = true;
+            m_x = nearestX;
+            m_y = nearestY;
+        }
+        dx = x - m_x;
+        dy = y - m_y;
+        m_x = x;
+        m_y = y;
+        return true;
+    }
 }

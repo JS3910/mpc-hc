@@ -23,6 +23,50 @@
 
 // From the left button to the direction. Positions are pixels to the right and down.
 
+TEST(Press, IsAClickWithinTheDragDistance)
+{
+    VR::Press press(100, 200, 4, 6);
+    int dx, dy;
+    EXPECT_FALSE(press.Move(104, 206, dx, dy));
+    EXPECT_FALSE(press.Move(96, 194, dx, dy));
+    EXPECT_FALSE(press.IsDrag());
+}
+
+TEST(Press, CountsFromWhereItBecomesADrag)
+{
+    // the nearest point where it would still be a click, so that the picture starts without a jump
+    const struct {
+        int x, y;
+        int dx, dy;
+    } firsts[] = { { 105, 200, 1, 0 }, { 95, 200, -1, 0 }, { 100, 207, 0, 1 }, { 103, 193, 0, -1 }, { 150, 120, 46, -74 } };
+    for (const auto& first : firsts) {
+        SCOPED_TRACE(testing::Message() << "to " << first.x << ", " << first.y);
+        VR::Press press(100, 200, 4, 6);
+        int dx = 0, dy = 0;
+        EXPECT_TRUE(press.Move(first.x, first.y, dx, dy));
+        EXPECT_TRUE(press.IsDrag());
+        EXPECT_EQ(dx, first.dx);
+        EXPECT_EQ(dy, first.dy);
+    }
+}
+
+TEST(Press, StaysADragAndGivesTheDistanceSinceTheLastTime)
+{
+    VR::Press press(100, 200, 4, 6);
+    int dx = 0, dy = 0;
+    press.Move(120, 200, dx, dy);
+    EXPECT_TRUE(press.Move(125, 190, dx, dy));
+    EXPECT_EQ(dx, 5);
+    EXPECT_EQ(dy, -10);
+    EXPECT_TRUE(press.Move(100, 200, dx, dy)); // back where it began
+    EXPECT_EQ(dx, -25);
+    EXPECT_EQ(dy, 10);
+    EXPECT_TRUE(press.Move(101, 200, dx, dy));
+    EXPECT_EQ(dx, 1);
+    EXPECT_EQ(dy, 0);
+    EXPECT_TRUE(press.IsDrag());
+}
+
 TEST(Drag, TurnsAgainstTheHandBy2Point4TimesTheFoVPerHeight)
 {
     const struct {
