@@ -110,4 +110,25 @@ namespace VR
         m_y = y;
         return true;
     }
+
+    DrawPace::Next DrawPace::Changed(double now, double refresh, bool bOthersWait)
+    {
+        if (!bOthersWait && now - m_last >= refresh) {
+            m_last = now;
+            m_bChanged = false;
+            return Next::DRAW;
+        }
+        m_bChanged = true;
+        if (m_bTimer) {
+            return Next::WAIT;
+        }
+        m_bTimer = true;
+        return Next::START_TIMER;
+    }
+
+    DrawPace::Next DrawPace::TimerFired(double now, double refresh)
+    {
+        m_bTimer = false;
+        return m_bChanged ? Changed(now, refresh, false) : Next::WAIT;
+    }
 }

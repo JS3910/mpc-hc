@@ -88,4 +88,21 @@ namespace VR
         bool Move(int x, int y, int& dx, int& dy);
         bool IsDrag() const { return m_bDrag; }
     };
+
+    // When to draw a change: at once, but not twice within a refresh of the screen, and not before
+    // timers and paintings that wait, which would never get a turn while the mouse keeps moving.
+    // What has to wait is drawn by a timer, so the last change is always seen. The caller has the
+    // clock, in seconds, and the timer, and does the drawing.
+    class DrawPace
+    {
+        double m_last = -1e9; // when the last drawing began
+        bool m_bChanged = false; // since then
+        bool m_bTimer = false; // is running
+
+    public:
+        enum class Next { WAIT, DRAW, START_TIMER };
+        Next Changed(double now, double refresh, bool bOthersWait);
+        Next TimerFired(double now, double refresh);
+        void TimerStopped() { m_bTimer = false; }
+    };
 }
