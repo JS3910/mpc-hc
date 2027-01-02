@@ -29,7 +29,6 @@
 
 static const char shaderText[] = "#line " VR_TEXT(__LINE__) " \"VRShader.cpp\"\n" R"hlsl(
 Texture2D tex : register(t0);           // one eye's part of the frame
-SamplerState samp : register(s1);       // linear, with SampleLevel
 
 cbuffer Slot : register(b0)             // from the renderer
 {
@@ -46,6 +45,33 @@ cbuffer Values : register(b1)           // from the player, VR::ShaderValues
     float2 edge;                        // where the picture ends, in radians
 };
 
+// how much a texel counts that is x away: Catmull-Rom, which enlarges sharper than linear sampling
+float weight(float x)
+{
+    x = abs(x);
+    return x < 1 ? (1.5 * x - 2.5) * x * x + 1 : x < 2 ? ((2.5 - 0.5 * x) * x - 4) * x + 2 : 0;
+}
+
+// The picture at p, in texels. The filter is stretched by the number of texels that a window pixel
+// covers, its reach: then all of them count, and fine detail turns grey instead of flickering.
+float3 filtered(float2 p, float2 reach)
+{
+    p -= 0.5;                           // now the middle of a texel is a whole number
+    const float2 first = ceil(p - 2 * reach), last = p + 2 * reach;
+    float3 sum = 0;
+    float total = 0;                    // of the weights; stretched, they don't always add up to the same
+    // real loops, because written out they take seconds to compile
+    [loop] for (float y = first.y; y < last.y; y++) {
+        const float row = weight((y - p.y) / reach.y);
+        [loop] for (float x = first.x; x < last.x; x++) {
+            const float w = row * weight((x - p.x) / reach.x);
+            sum += w * tex.Load(int3(clamp(float2(x, y), 0, size.xy - 1), 0)).rgb;
+            total += w;
+        }
+    }
+    return sum / total;
+}
+
 float4 main(float4 pos : SV_Position) : SV_Target
 {
     const float2 n = (pos.xy - area.xy - 0.5 * area.zw) / area.w;   // from the middle, in window heights
@@ -57,14 +83,18 @@ float4 main(float4 pos : SV_Position) : SV_Target
     const float2 a = float2(atan2(d.x, d.z), atan2(d.y, q));
     const float2 ax = float2((d.z * dx.x - d.x * dx.z) / q2, (q * dx.y - d.y * dot(d.xz, dx.xz) / q) / l2);
     const float2 ay = float2((d.z * dy.x - d.x * dy.z) / q2, (q * dy.y - d.y * dot(d.xz, dy.xz) / q) / l2);
+    const float2 perPixel = sqrt(ax * ax + ay * ay);
 
     // how much of the pixel the picture covers, so that its edge has no steps
-    const float2 c = saturate((edge - abs(a)) / sqrt(ax * ax + ay * ay) + 0.5);
+    const float2 c = saturate((edge - abs(a)) / perPixel + 0.5);
     const float cover = c.x * c.y;
     if (cover <= 0) {
         return float4(0, 0, 0, 1);
     }
-    return float4(cover * tex.SampleLevel(samp, 0.5 + scale * a, 0).rgb, 1);
+    // where the picture is enlarged, the filter keeps its own size; straight up and down a pixel
+    // covers any number of texels sideways, and 16 of them are enough
+    const float2 reach = clamp(abs(scale) * size.xy * perPixel, 1, 16);
+    return float4(cover * filtered((0.5 + scale * a) * size.xy, reach), 1);
 }
 )hlsl";
 

@@ -167,11 +167,12 @@ TEST(Picture, EveryPixelShowsItsDirectionInTheLeftEyeOrBlack)
                     const bool atPole = std::hypot(expected.right, expected.ahead) < 3 * perPixel;
                     ASSERT_NEAR(Length(seen), share, atPole ? 0.05 : 0.01) << "pixel " << x << ", " << y;
                     if (expected.ahead > 0) {
-                        // from the middle of its outermost texels on the picture repeats them
-                        const double last = 90 - 90.0 / eyeSize;
-                        const double sideways = atan2(expected.right, expected.ahead) / rad;
-                        const double upwards = atan2(expected.up, std::hypot(expected.right, expected.ahead)) / rad;
-                        const bool atEdge = std::abs(sideways) > last || std::abs(upwards) > last;
+                        // Within two texels of its edge, or two pixels where those are larger, the
+                        // picture falls behind, because its outermost texels stand in for the
+                        // missing ones beyond.
+                        const double texel = 180.0 / eyeSize, pixel = perPixel / Length(expected) / rad;
+                        const double fromEdge = asin(expected.ahead / Length(expected)) / rad;
+                        const bool atEdge = fromEdge < 2 * std::max(texel, pixel);
                         ASSERT_LT(DegreesBetween(seen, expected), atEdge ? 0.1 : 0.01) << "pixel " << x << ", " << y;
                     }
                     ASSERT_EQ(p.a, 1) << "pixel " << x << ", " << y;
