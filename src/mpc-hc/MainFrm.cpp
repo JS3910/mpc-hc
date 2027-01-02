@@ -9109,6 +9109,11 @@ void CMainFrame::SetPlaybackMode(int iNewStatus)
 
 CSize CMainFrame::GetVideoSizeWithRotation(bool forPreview) const
 {
+    if (forPreview && m_vr.IsOn()) {
+        // only the shape counts for the preview
+        return CSize(lround(1000 * m_vr.EyeAspect()), 1000);
+    }
+
     CSize ret = GetVideoSize();
     if (forPreview && m_previewGraph.m_pGB) {
         CFGManagerPlayer* fgmPreview = static_cast<CFGManagerPlayer*>(m_previewGraph.m_pGB.p);
@@ -9937,7 +9942,9 @@ void CMainFrame::SetPreviewVideoPosition() {
             m_previewGraph.m_pVMRWC->SetAspectRatioMode(VMR9ARMode_LetterBox);
         }
         if (m_previewGraph.m_pCAP2.p) {
-            m_previewGraph.m_pCAP2->SetPosition(wr, wr);
+            // This renderer can't show a part of the frame: SetVideoPosition does nothing there. So in VR
+            // view the frame is made larger than the window, which then cuts out one eye.
+            m_previewGraph.m_pCAP2->SetPosition(wr, m_vr.IsOn() ? m_vr.PlaceFrame(wr.Size()) : wr);
         }
         if (m_previewGraph.m_pBV.p) {
             m_previewGraph.m_pBV->SetDefaultSourcePosition();
@@ -9947,6 +9954,26 @@ void CMainFrame::SetPreviewVideoPosition() {
             m_previewGraph.m_pVW->SetWindowPosition(wr.left, wr.top, wr.Width(), wr.Height());
         }
     }
+}
+
+// After a rotation, and when VR view was switched. A visible preview is hidden until the mouse moves.
+void CMainFrame::UpdatePreviewGeometry()
+{
+    if (GetLoadState() != MLS::LOADED || !m_previewGraph.m_pCAP2) {
+        return;
+    }
+
+    PreviewWindowHide();
+    m_wndPreView.SetWindowSize();
+    SetPreviewVideoPosition();
+
+    Vector angle; // none in VR view: the whole frame turns, so the window would show the other eye
+    if (!m_vr.IsOn()) {
+        //adipose: using defaultvideoangle instead of videoangle, as some oddity with AR shows up when using normal rotate with EVRCP.
+        //Since we only need to support 4 angles, this will work, but it *should* work with SetVideoAngle...
+        angle = Vector(Vector::DegToRad(nearest90(m_geometry.m_AngleX)), Vector::DegToRad(nearest90(m_geometry.m_AngleY)), Vector::DegToRad(GetDefaultVideoAngle() + nearest90(m_geometry.m_AngleZ)));
+    }
+    m_previewGraph.m_pCAP2->SetDefaultVideoAngle(angle);
 }
 
 void CMainFrame::HideVideoWindow(bool fHide)

@@ -47,6 +47,10 @@ public:
 
     void OnFileClosed();
 
+    // for the seek preview
+    double EyeAspect() const { return m_view.EyeAspect(); }
+    CRect PlaceFrame(CSize window) const;
+
     afx_msg void OnToggle();
     afx_msg void OnUpdateToggle(CCmdUI* pCmdUI);
     afx_msg void OnUpdateGeometry(CCmdUI* pCmdUI);

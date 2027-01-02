@@ -29,6 +29,15 @@ namespace VR
         float left, top, right, bottom;
     };
 
+    // In pixels, from the top left corner of a window.
+    struct Rect {
+        int left, top, right, bottom;
+    };
+
+    // Where the whole frame has to lie so that this part of it fills a window of width x height. For
+    // a renderer that can only draw whole frames: the window cuts off the rest.
+    Rect PlaceFrame(const Part& part, int width, int height);
+
     // What the shader reads from its block "Values". The unused ones are there because HLSL doesn't
     // let a vector run over the end of a row of four floats.
     struct ShaderValues {
@@ -56,6 +65,7 @@ namespace VR
         double FoV() const { return m_fov; }
 
         Part FramePart() const;
+        double EyeAspect() const; // width / height that part is shown with, also if it is squeezed in the frame
         ShaderValues Values() const;
     };
 }

@@ -67,6 +67,7 @@ void CVRController::SwitchOn()
 
     m_bOn = true;
     m_frame.MoveVideoWindow();
+    m_frame.UpdatePreviewGeometry();
     ShowMessage(name, false);
 }
 
@@ -75,6 +76,7 @@ void CVRController::SwitchOff()
     m_graph.m_pCAP3->ClearResizeShader();
     m_bOn = false;
     m_frame.MoveVideoWindow();
+    m_frame.UpdatePreviewGeometry();
     ShowMessage(ResStr(IDS_VRVIEW_OFF), false);
 }
 
@@ -91,6 +93,12 @@ void CVRController::OnFileClosed()
     // nothing to clear in the renderer, which is gone by now
     m_bOn = false;
     m_view = {};
+}
+
+CRect CVRController::PlaceFrame(CSize window) const
+{
+    const VR::Rect rect = VR::PlaceFrame(m_view.FramePart(), window.cx, window.cy);
+    return CRect(rect.left, rect.top, rect.right, rect.bottom);
 }
 
 void CVRController::OnToggle()

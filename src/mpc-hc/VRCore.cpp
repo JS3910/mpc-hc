@@ -27,6 +27,14 @@ namespace VR
     static constexpr double PI = 3.14159265358979323846;
     static constexpr double RAD = PI / 180;
 
+    Rect PlaceFrame(const Part& part, int width, int height)
+    {
+        const double frameWidth = width / (double(part.right) - part.left);
+        const double frameHeight = height / (double(part.bottom) - part.top);
+        const double left = -part.left * frameWidth, top = -part.top * frameHeight;
+        return { int(lround(left)), int(lround(top)), int(lround(left + frameWidth)), int(lround(top + frameHeight)) };
+    }
+
     void View::TurnTo(double yaw, double pitch)
     {
         m_yaw = yaw;
@@ -41,6 +49,11 @@ namespace VR
     Part View::FramePart() const
     {
         return { 0, 0, 0.5f, 1 };
+    }
+
+    double View::EyeAspect() const
+    {
+        return 1; // 180 degrees both ways
     }
 
     ShaderValues View::Values() const
