@@ -322,6 +322,7 @@ if not exist "$(OutDir)LAVFilters" if exist "$(SolutionDir)bin\mpc-hc_x86\LAVFil
     <ClCompile Include="ApiBridge.cpp" />
     <ClCompile Include="SubtitleController.cpp" />
     <ClCompile Include="ShaderController.cpp" />
+    <ClCompile Include="VRController.cpp" />
     <ClCompile Include="VRCore.cpp" />
     <ClCompile Include="VRShader.cpp" />
     <ClCompile Include="CommandLine.cpp" />
@@ -551,6 +552,7 @@ if not exist "$(OutDir)LAVFilters" if exist "$(SolutionDir)bin\mpc-hc_x86\LAVFil
     <ClInclude Include="ApiBridge.h" />
     <ClInclude Include="SubtitleController.h" />
     <ClInclude Include="ShaderController.h" />
+    <ClInclude Include="VRController.h" />
     <ClInclude Include="VRCore.h" />
     <ClInclude Include="CommandLine.h" />
     <ClInclude Include="SelectMediaType.h" />

@@ -717,6 +717,7 @@ CMainFrame::CMainFrame()
     , m_api(*this)
     , m_subs(*this)
     , m_shaders(*this)
+    , m_vr(*this)
     , m_cmdline(*this)
     , m_iPlaybackMode(PM_NONE)
     , m_lCurrentChapter(0)
@@ -1696,6 +1697,9 @@ BOOL CMainFrame::OnCmdMsg(UINT nID, int nCode, void* pExtra, AFX_CMDHANDLERINFO*
         return TRUE;
     }
     if (m_favorites.OnCmdMsg(nID, nCode, pExtra, pHandlerInfo)) {
+        return TRUE;
+    }
+    if (m_vr.OnCmdMsg(nID, nCode, pExtra, pHandlerInfo)) {
         return TRUE;
     }
     if (m_geometry.OnCmdMsg(nID, nCode, pExtra, pHandlerInfo)) {
@@ -3914,7 +3918,8 @@ void CMainFrame::OnInitMenuPopup(CMenu* pPopupMenu, UINT nIndex, BOOL bSysMenu) 
             || firstSubItemID == ID_VIEW_INCSIZE        // is "Pan&Scan" submenu
             || firstSubItemID == ID_ASPECTRATIO_START   // is "Override Aspect Ratio" submenu
             || firstSubItemID == ID_VIEW_ZOOM_25) {     // is "Zoom" submenu
-            UINT fState = (GetLoadState() == MLS::LOADED && !m_fAudioOnly)
+            UINT fState = (GetLoadState() == MLS::LOADED && !m_fAudioOnly
+                && (!m_vr.IsOn() || firstSubItemID == ID_VIEW_ZOOM_25)) // the others have no effect in VR view
                 ? MF_ENABLED
                 : MF_GRAYED;
             pPopupMenu->EnableMenuItem(i, MF_BYPOSITION | fState);
@@ -4816,6 +4821,7 @@ void CMainFrame::OnFilePostClosemedia(bool bNextIsQueued/* = false*/)
         m_geometry.m_ZoomX = m_geometry.m_ZoomY = 1.0;
         m_geometry.m_PosX = m_geometry.m_PosY = 0.5;
     }
+    m_vr.OnFileClosed();
 
     if (m_closingmsg.IsEmpty()) {
         m_closingmsg.LoadString(IDS_CONTROLS_CLOSED);
@@ -9811,6 +9817,11 @@ void CMainFrame::MoveVideoWindow(bool fShowStats/* = false*/, bool bSetStoppedVi
 
             ASSERT(videoRect.Width()  == lround(dScaledVRWidth));
             ASSERT(videoRect.Height() == lround(dScaledVRHeight));
+
+            if (m_vr.IsOn()) {
+                // the flattened picture fills the window; zoom, position and frame size are kept for afterwards
+                videoRect.SetRect(0, 0, windowRect.Width(), windowRect.Height());
+            }
 
             if (m_graph.m_pMVRC) {
                 static constexpr const LPCWSTR madVRModesMap[] = {

@@ -416,6 +416,7 @@
     <ClCompile Include="ApiBridge.cpp" />
     <ClCompile Include="SubtitleController.cpp" />
     <ClCompile Include="ShaderController.cpp" />
+    <ClCompile Include="VRController.cpp" />
     <ClCompile Include="VRCore.cpp" />
     <ClCompile Include="VRShader.cpp" />
     <ClCompile Include="CommandLine.cpp" />
@@ -1017,6 +1018,7 @@
     <ClInclude Include="ApiBridge.h" />
     <ClInclude Include="SubtitleController.h" />
     <ClInclude Include="ShaderController.h" />
+    <ClInclude Include="VRController.h" />
     <ClInclude Include="VRCore.h" />
     <ClInclude Include="CommandLine.h" />
     <ClInclude Include="PlayerGraph.h" />
