@@ -43,6 +43,34 @@ TEST(View, HoldsTheDirectionAndFoVItIsGiven)
     EXPECT_EQ(view.FoV(), 30);
 }
 
+TEST(View, StopsAtTheTurningLimit)
+{
+    VR::View view;
+    view.TurnTo(91, -30);
+    EXPECT_EQ(view.Yaw(), 90);
+    EXPECT_EQ(view.Pitch(), -30);
+    view.TurnTo(-500, 90.5);
+    EXPECT_EQ(view.Yaw(), -90);
+    EXPECT_EQ(view.Pitch(), 90);
+    view.TurnTo(60, -91);
+    EXPECT_EQ(view.Yaw(), 60);
+    EXPECT_EQ(view.Pitch(), -90);
+}
+
+TEST(View, TheTurningLimitIsTheSameAtEveryFoV)
+{
+    VR::View view;
+    view.TurnTo(90, -90);
+    for (const double fov : { 30, 130, 75 }) {
+        view.SetFoV(fov);
+        EXPECT_EQ(view.Yaw(), 90) << "FoV " << fov;
+        EXPECT_EQ(view.Pitch(), -90) << "FoV " << fov;
+        view.TurnTo(100, -100);
+        EXPECT_EQ(view.Yaw(), 90) << "FoV " << fov;
+        EXPECT_EQ(view.Pitch(), -90) << "FoV " << fov;
+    }
+}
+
 TEST(View, ShowsTheLeftEyeOfASideBySideFrame)
 {
     const VR::Part part = VR::View().FramePart();

@@ -60,6 +60,9 @@ namespace VR
     public:
         void TurnTo(double yaw, double pitch);
         void SetFoV(double fov);
+        // The picture follows the hand, this many pixels to the right and down in a window of this
+        // height, so the direction goes left and up. True if it changed.
+        bool Drag(double dx, double dy, double height);
         double Yaw() const { return m_yaw; }
         double Pitch() const { return m_pitch; }
         double FoV() const { return m_fov; }

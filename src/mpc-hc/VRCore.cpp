@@ -20,6 +20,7 @@
 
 #include "stdafx.h"
 #include "VRCore.h"
+#include <algorithm>
 #include <cmath>
 
 namespace VR
@@ -37,13 +38,25 @@ namespace VR
 
     void View::TurnTo(double yaw, double pitch)
     {
-        m_yaw = yaw;
-        m_pitch = pitch;
+        // the turning limit: the edge of the picture in the middle of the window, and straight up and down
+        m_yaw = std::clamp(yaw, -90.0, 90.0);
+        m_pitch = std::clamp(pitch, -90.0, 90.0);
     }
 
     void View::SetFoV(double fov)
     {
         m_fov = fov;
+    }
+
+    bool View::Drag(double dx, double dy, double height)
+    {
+        if (height <= 0) {
+            return false; // no picture to drag, in a minimized window for example
+        }
+        const double yaw = m_yaw, pitch = m_pitch;
+        const double perPixel = m_fov * 2.4 / height;
+        TurnTo(yaw - dx * perPixel, pitch + dy * perPixel);
+        return m_yaw != yaw || m_pitch != pitch;
     }
 
     Part View::FramePart() const

@@ -181,3 +181,38 @@ TEST(Picture, EveryPixelShowsItsDirectionInTheLeftEyeOrBlack)
         }
     }
 }
+
+TEST(Picture, EndsInTheMiddleOfTheWindowAtTheTurningLimit)
+{
+    const struct {
+        const char* name;
+        double dx, dy; // a drag that goes on for long after the limit
+        bool (*inPicture)(double right, double down); // from the middle of the window
+    } limits[] = {
+        { "left", 1e6, 0, [](double right, double) { return right > 0; } },
+        { "right", -1e6, 0, [](double right, double) { return right < 0; } },
+        { "straight up", 0, 1e6, [](double, double down) { return down > 0; } },
+        { "straight down", 0, -1e6, [](double, double down) { return down < 0; } },
+    };
+    const struct {
+        int width, height;
+    } windows[] = { { 640, 360 }, { 360, 360 }, { 240, 360 } };
+
+    for (const auto& limit : limits) {
+        for (const double fov : { 30, 75, 130 }) {
+            VR::View view;
+            view.SetFoV(fov);
+            view.Drag(limit.dx, limit.dy, 360);
+            for (const auto& [width, height] : windows) {
+                const Picture shown = Show(view, width, height);
+                for (int y = 0; y < height; y++) {
+                    for (int x = 0; x < width; x++) {
+                        const Pixel& p = shown.At(x, y);
+                        ASSERT_NEAR(Length({ p.r, p.g, p.b }), limit.inPicture(x + 0.5 - width / 2, y + 0.5 - height / 2) ? 1 : 0, 0.05)
+                                << limit.name << ", FoV " << fov << ", window " << width << "x" << height << ", pixel " << x << ", " << y;
+                    }
+                }
+            }
+        }
+    }
+}
