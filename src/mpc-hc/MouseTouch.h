@@ -21,10 +21,12 @@
 #pragma once
 
 #include <map>
+#include <optional>
 #include <unordered_set>
 #include <VersionHelpersInternal.h>
 
 #include "EventDispatcher.h"
+#include "VRCore.h"
 
 // TODO: handle touch gestures
 
@@ -78,6 +80,8 @@ private:
     int m_popupMenuUninitTime;
     int m_doubleclicktime;
     bool m_bWaitingRButtonUp = false;
+    std::optional<VR::Press> m_vrPress; // the left button is held down in the picture of VR view
+    bool m_bVRDouble = false; // and for the second time of a double-click
 
     std::pair<bool, CPoint> m_switchingToFullscreen;
 
@@ -99,6 +103,10 @@ private:
     void SetCursor(UINT nFlags, const CPoint& clientPoint);
     void SetCursor(const CPoint& screenPoint);
     bool TestDrag(const CPoint& screenPoint);
+
+    bool IsVRPicture() const;
+    void MoveVRPress(const CPoint& point);
+    void EndVRPress();
 
     EventClient m_eventc;
     void EventCallback(MpcEvent ev);
@@ -127,6 +135,7 @@ protected:
     BOOL InternalOnSetCursor(CWnd* pWnd, UINT nHitTest, UINT message);
     void InternalOnMouseMove(UINT nFlags, const CPoint& point);
     void InternalOnMouseLeave();
+    void InternalOnCaptureChanged(CWnd* pWnd);
     void InternalOnDestroy();
 public:
     BOOL OnMouseHWheelImpl(UINT nFlags, short zDelta, const CPoint& point);
@@ -165,6 +174,8 @@ private:
     void OnMouseMove(UINT nFlags, CPoint point);
 
     void OnMouseLeave();
+
+    void OnCaptureChanged(CWnd* pWnd);
 
     void OnDestroy();
 

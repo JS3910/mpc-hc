@@ -800,6 +800,8 @@ static constexpr wmcmd_base default_wmcmds[] = {
 
     { ID_PLAYLIST_TOGGLE_SHUFFLE,           0, 0,                 IDS_PLAYLIST_TOGGLE_SHUFFLE },
     { ID_AUDIOSHIFT_ONOFF,                  0, 0,                 IDS_AUDIOSHIFT_ONOFF },
+
+    { ID_VRVIEW_TOGGLE,                   'R', 0,                 IDS_VRVIEW_TOGGLE },
 };
 
 void CAppSettings::CreateCommands()

@@ -125,6 +125,7 @@ void CMouse::ResetToBlankState()
     m_drag = Drag::NO_DRAG;
     m_cursor = Cursor::ARROW;
     m_switchingToFullscreen.first = false;
+    m_vrPress.reset();
     if (m_bLeftUpDelayed) {
         m_bLeftUpDelayed = false;
         KillTimer(GetWnd(), (UINT_PTR)this);
@@ -307,6 +308,7 @@ bool CMouse::MVRUp(UINT nFlags, const CPoint& point)
 // Left button
 void CMouse::InternalOnLButtonDown(UINT nFlags, const CPoint& point)
 {
+    EndVRPress(); // if its release never came
     m_bLeftDown = false;
     GetWnd().SetFocus();
     SetCursor(nFlags, point);
@@ -363,6 +365,17 @@ void CMouse::InternalOnLButtonDown(UINT nFlags, const CPoint& point)
         if (!bDouble) {
             PerformDelayedLeftUp();
         }
+    }
+
+    if (IsVRPicture()) {
+        // a click, or a drag that turns the direction: that shows when the pointer moves
+        CPoint screenPoint(point);
+        GetWnd().ClientToScreen(&screenPoint);
+        m_vrPress.emplace(screenPoint.x, screenPoint.y, GetSystemMetrics(SM_CXDRAG), GetSystemMetrics(SM_CYDRAG));
+        m_bVRDouble = bDouble;
+        m_drag = Drag::NO_DRAG;
+        GetWnd().SetCapture();
+        return;
     }
 
     auto onButton = [&]() {
@@ -425,7 +438,29 @@ void CMouse::InternalOnLButtonUp(UINT nFlags, const CPoint& point)
 #if TRACE_LEFTCLICKS
     TRACE(L"InternalOnLButtonUp\n");
 #endif
+    if (m_vrPress && IsVRPicture()) {
+        MoveVRPress(point); // the last bit, when no movement has brought it
+    }
+    const auto vrPress = std::exchange(m_vrPress, std::nullopt); // before we hear that the capture is gone
     ReleaseCapture();
+    if (vrPress && vrPress->IsDrag()) {
+        CRect rect;
+        GetWnd().GetClientRect(rect);
+        if (rect.PtInRect(point)) {
+            SetCursor(nFlags, point);
+        }
+        return;
+    }
+    if (vrPress && m_bVRDouble) {
+        // only now, because the second press could have become a drag
+        if (m_bLeftUpDelayed) {
+            m_bLeftUpDelayed = false;
+        } else {
+            OnButton(wmcmd::LUP, point);
+        }
+        OnButton(wmcmd::LDBLCLK, point);
+        m_bLeftDown = false;
+    }
     if (!MVRUp(nFlags, point)) {
         bool bIsOnFS = IsOnFullscreenWindow();
         if (!(bIsOnFS && (m_bD3DFS || m_pMainFrame->IsFullScreenMainFrameExclusiveMPCVR()) && m_pMainFrame->m_OSD.OnLButtonUp(nFlags, point))) {
@@ -645,6 +680,42 @@ bool CMouse::TestDrag(const CPoint& screenPoint)
     return ret;
 }
 
+bool CMouse::IsVRPicture() const
+{
+    return m_pMainFrame->m_vr.IsOn() && m_pMainFrame->m_pVideoWnd == this;
+}
+
+void CMouse::MoveVRPress(const CPoint& point)
+{
+    // of the screen, because bars that come and go move the window under the pointer
+    CPoint screenPoint(point);
+    GetWnd().ClientToScreen(&screenPoint);
+    int dx, dy;
+    if (m_vrPress->Move(screenPoint.x, screenPoint.y, dx, dy)) {
+        // a drag is neither a click nor half of a double-click, and the click before it stands by itself
+        m_bLeftDown = m_bLeftDoubleStarted = false;
+        if (m_bLeftUpDelayed) {
+            PerformDelayedLeftUp();
+        }
+        m_pMainFrame->m_vr.Drag(dx, dy);
+    }
+}
+
+// Without a click, because the button didn't go up in the picture of VR view
+void CMouse::EndVRPress()
+{
+    if (m_vrPress) {
+        m_vrPress.reset();
+        m_bLeftDown = false;
+        if (::GetCapture() == GetWnd().m_hWnd) {
+            ReleaseCapture();
+        }
+        if (m_bLeftUpDelayed) {
+            PerformDelayedLeftUp();
+        }
+    }
+}
+
 BOOL CMouse::InternalOnSetCursor(CWnd* pWnd, UINT nHitTest, UINT message)
 {
     return nHitTest == HTCLIENT;
@@ -652,6 +723,14 @@ BOOL CMouse::InternalOnSetCursor(CWnd* pWnd, UINT nHitTest, UINT message)
 
 void CMouse::InternalOnMouseMove(UINT nFlags, const CPoint& point)
 {
+    if (m_vrPress) {
+        if ((nFlags & MK_LBUTTON) && IsVRPicture()) {
+            MoveVRPress(point);
+            return;
+        }
+        EndVRPress();
+    }
+
     CPoint screenPoint(point);
     GetWnd().ClientToScreen(&screenPoint);
 
@@ -689,6 +768,13 @@ void CMouse::InternalOnMouseLeave()
     }
 }
 
+void CMouse::InternalOnCaptureChanged(CWnd* pWnd)
+{
+    if (pWnd != &GetWnd()) { // SetCapture also tells the window that had it before
+        EndVRPress();
+    }
+}
+
 void CMouse::InternalOnDestroy()
 {
     ResetToBlankState();
@@ -718,6 +804,7 @@ BEGIN_MESSAGE_MAP(CMouseWnd, CWnd)
     ON_WM_SETCURSOR()
     ON_WM_MOUSEMOVE()
     ON_WM_MOUSELEAVE()
+    ON_WM_CAPTURECHANGED()
     ON_WM_DESTROY()
 END_MESSAGE_MAP()
 
@@ -806,6 +893,12 @@ void CMouseWnd::OnMouseLeave()
 {
     CMouse::InternalOnMouseLeave();
     CWnd::OnMouseLeave();
+}
+
+void CMouseWnd::OnCaptureChanged(CWnd* pWnd)
+{
+    CMouse::InternalOnCaptureChanged(pWnd);
+    CWnd::OnCaptureChanged(pWnd);
 }
 
 void CMouseWnd::OnDestroy()

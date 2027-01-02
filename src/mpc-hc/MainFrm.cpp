@@ -717,6 +717,7 @@ CMainFrame::CMainFrame()
     , m_api(*this)
     , m_subs(*this)
     , m_shaders(*this)
+    , m_vr(*this)
     , m_cmdline(*this)
     , m_iPlaybackMode(PM_NONE)
     , m_lCurrentChapter(0)
@@ -1696,6 +1697,9 @@ BOOL CMainFrame::OnCmdMsg(UINT nID, int nCode, void* pExtra, AFX_CMDHANDLERINFO*
         return TRUE;
     }
     if (m_favorites.OnCmdMsg(nID, nCode, pExtra, pHandlerInfo)) {
+        return TRUE;
+    }
+    if (m_vr.OnCmdMsg(nID, nCode, pExtra, pHandlerInfo)) {
         return TRUE;
     }
     if (m_geometry.OnCmdMsg(nID, nCode, pExtra, pHandlerInfo)) {
@@ -3914,7 +3918,8 @@ void CMainFrame::OnInitMenuPopup(CMenu* pPopupMenu, UINT nIndex, BOOL bSysMenu) 
             || firstSubItemID == ID_VIEW_INCSIZE        // is "Pan&Scan" submenu
             || firstSubItemID == ID_ASPECTRATIO_START   // is "Override Aspect Ratio" submenu
             || firstSubItemID == ID_VIEW_ZOOM_25) {     // is "Zoom" submenu
-            UINT fState = (GetLoadState() == MLS::LOADED && !m_fAudioOnly)
+            UINT fState = (GetLoadState() == MLS::LOADED && !m_fAudioOnly
+                && (!m_vr.IsOn() || firstSubItemID == ID_VIEW_ZOOM_25)) // the others have no effect in VR view
                 ? MF_ENABLED
                 : MF_GRAYED;
             pPopupMenu->EnableMenuItem(i, MF_BYPOSITION | fState);
@@ -4816,6 +4821,7 @@ void CMainFrame::OnFilePostClosemedia(bool bNextIsQueued/* = false*/)
         m_geometry.m_ZoomX = m_geometry.m_ZoomY = 1.0;
         m_geometry.m_PosX = m_geometry.m_PosY = 0.5;
     }
+    m_vr.OnFileClosed();
 
     if (m_closingmsg.IsEmpty()) {
         m_closingmsg.LoadString(IDS_CONTROLS_CLOSED);
@@ -5143,6 +5149,11 @@ LRESULT CMainFrame::OnMPCVRSwitchFullscreen(WPARAM wParam, LPARAM lParam)
 {
     const auto& s = AfxGetAppSettings();
     m_bIsMPCVRExclusiveMode = static_cast<bool>(wParam);
+
+    // the renderer has made its window anew, so this has to be done again, see OpenSetupVideo()
+    for (CWnd* pWnd = m_pVideoWnd->GetWindow(GW_CHILD); pWnd; pWnd = pWnd->GetNextWindow()) {
+        pWnd->EnableWindow(FALSE);
+    }
 
     m_OSD.Stop();
     if (m_bIsMPCVRExclusiveMode) {
@@ -9103,6 +9114,11 @@ void CMainFrame::SetPlaybackMode(int iNewStatus)
 
 CSize CMainFrame::GetVideoSizeWithRotation(bool forPreview) const
 {
+    if (forPreview && m_vr.IsOn()) {
+        // only the shape counts for the preview
+        return CSize(lround(1000 * m_vr.EyeAspect()), 1000);
+    }
+
     CSize ret = GetVideoSize();
     if (forPreview && m_previewGraph.m_pGB) {
         CFGManagerPlayer* fgmPreview = static_cast<CFGManagerPlayer*>(m_previewGraph.m_pGB.p);
@@ -9812,6 +9828,11 @@ void CMainFrame::MoveVideoWindow(bool fShowStats/* = false*/, bool bSetStoppedVi
             ASSERT(videoRect.Width()  == lround(dScaledVRWidth));
             ASSERT(videoRect.Height() == lround(dScaledVRHeight));
 
+            if (m_vr.IsOn()) {
+                // the flattened picture fills the window; zoom, position and frame size are kept for afterwards
+                videoRect.SetRect(0, 0, windowRect.Width(), windowRect.Height());
+            }
+
             if (m_graph.m_pMVRC) {
                 static constexpr const LPCWSTR madVRModesMap[] = {
                     L"50%",
@@ -9926,7 +9947,9 @@ void CMainFrame::SetPreviewVideoPosition() {
             m_previewGraph.m_pVMRWC->SetAspectRatioMode(VMR9ARMode_LetterBox);
         }
         if (m_previewGraph.m_pCAP2.p) {
-            m_previewGraph.m_pCAP2->SetPosition(wr, wr);
+            // This renderer can't show a part of the frame: SetVideoPosition does nothing there. So in VR
+            // view the frame is made larger than the window, which then cuts out one eye.
+            m_previewGraph.m_pCAP2->SetPosition(wr, m_vr.IsOn() ? m_vr.PlaceFrame(wr.Size()) : wr);
         }
         if (m_previewGraph.m_pBV.p) {
             m_previewGraph.m_pBV->SetDefaultSourcePosition();
@@ -9936,6 +9959,26 @@ void CMainFrame::SetPreviewVideoPosition() {
             m_previewGraph.m_pVW->SetWindowPosition(wr.left, wr.top, wr.Width(), wr.Height());
         }
     }
+}
+
+// After a rotation, and when VR view was switched. A visible preview is hidden until the mouse moves.
+void CMainFrame::UpdatePreviewGeometry()
+{
+    if (GetLoadState() != MLS::LOADED || !m_previewGraph.m_pCAP2) {
+        return;
+    }
+
+    PreviewWindowHide();
+    m_wndPreView.SetWindowSize();
+    SetPreviewVideoPosition();
+
+    Vector angle; // none in VR view: the whole frame turns, so the window would show the other eye
+    if (!m_vr.IsOn()) {
+        //adipose: using defaultvideoangle instead of videoangle, as some oddity with AR shows up when using normal rotate with EVRCP.
+        //Since we only need to support 4 angles, this will work, but it *should* work with SetVideoAngle...
+        angle = Vector(Vector::DegToRad(nearest90(m_geometry.m_AngleX)), Vector::DegToRad(nearest90(m_geometry.m_AngleY)), Vector::DegToRad(GetDefaultVideoAngle() + nearest90(m_geometry.m_AngleZ)));
+    }
+    m_previewGraph.m_pCAP2->SetDefaultVideoAngle(angle);
 }
 
 void CMainFrame::HideVideoWindow(bool fHide)

@@ -48,6 +48,7 @@
 #include "ApiBridge.h"
 #include "SubtitleController.h"
 #include "ShaderController.h"
+#include "VRController.h"
 #include "CommandLine.h"
 #include "TimerWrappers.h"
 #include "OSD.h"
@@ -180,7 +181,8 @@ public:
         DVBINFO_UPDATE,
         STATUS_ERASE,
         PLACE_FULLSCREEN_UNDER_ACTIVE_WINDOW,
-        AUTOFIT_TIMEOUT
+        AUTOFIT_TIMEOUT,
+        VR_REDRAW
     };
     OneTimeTimerPool<TimerOneTimeSubscriber> m_timerOneTime;
 
@@ -349,6 +351,7 @@ public:
     CApiBridge m_api;
     CSubtitleController m_subs;
     CShaderController m_shaders;
+    CVRController m_vr;
     CCommandLine m_cmdline;
 private:
 
@@ -795,6 +798,7 @@ public:
     void ToggleD3DFullscreen(bool fSwitchScreenResWhenHasTo);
     void MoveVideoWindow(bool fShowStats = false, bool bSetStoppedVideoRect = false);
     void SetPreviewVideoPosition();
+    void UpdatePreviewGeometry();
 
     void RepaintVideo(const bool bForceRepaint = false);
     void HideVideoWindow(bool fHide);

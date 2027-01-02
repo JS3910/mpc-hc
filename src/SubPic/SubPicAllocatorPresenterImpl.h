@@ -138,6 +138,10 @@ public:
     STDMETHODIMP AddPixelShader(int target, LPCWSTR name, LPCSTR profile, LPCSTR sourceCode) { return E_NOTIMPL; }
     STDMETHODIMP_(bool) ResizeDevice() { return false; }
     STDMETHODIMP_(bool) ToggleStats() { return false; }
+    STDMETHODIMP_(bool) CanSetResizeShader() { return false; }
+    STDMETHODIMP SetResizeShader(LPCWSTR name, LPCSTR code, const float* part, const void* values, unsigned valuesSize, CString& error) { return E_NOTIMPL; }
+    STDMETHODIMP ChangeResizeShader(LPCWSTR name, const float* part, const void* values, unsigned valuesSize) { return E_NOTIMPL; }
+    STDMETHODIMP ClearResizeShader() { return E_NOTIMPL; }
 
     // ISubRenderOptions
 

@@ -537,15 +537,7 @@ bool CVideoGeometry::PerformFlipRotate()
         m_AngleX = m_AngleY = m_AngleZ = 0;
         return false;
     }
-    if (m_frame.PreviewGraph().m_pCAP2) { //we support rotating preview
-        m_frame.PreviewWindowHide();
-        m_frame.m_wndPreView.SetWindowSize();
-        m_frame.SetPreviewVideoPosition();
-        //adipose: using defaultvideoangle instead of videoangle, as some oddity with AR shows up when using normal rotate with EVRCP.
-        //Since we only need to support 4 angles, this will work, but it *should* work with SetVideoAngle...
-
-        hr = m_frame.PreviewGraph().m_pCAP2->SetDefaultVideoAngle(Vector(Vector::DegToRad(nearest90(m_AngleX)), Vector::DegToRad(nearest90(m_AngleY)), Vector::DegToRad(m_frame.GetDefaultVideoAngle() + nearest90(m_AngleZ))));
-    }
+    m_frame.UpdatePreviewGeometry(); //we support rotating preview
 
     return true;
 }

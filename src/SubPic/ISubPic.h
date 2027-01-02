@@ -240,6 +240,13 @@ public ISubPicAllocatorPresenter2 {
 	STDMETHOD (AddPixelShader) (int target, LPCWSTR name, LPCSTR profile, LPCSTR sourceCode) PURE;
 	STDMETHOD_(bool, ResizeDevice) () PURE;
     STDMETHOD_(bool, ToggleStats) () PURE;
+
+    // A shader of the player in place of the renderer's resize step. part: left, top, right, bottom of the picture, 0 to 1.
+    // values: up to 256 bytes, in b1. Change keeps the shader, and its name where name is nullptr.
+    STDMETHOD_(bool, CanSetResizeShader) () PURE;
+    STDMETHOD (SetResizeShader) (LPCWSTR name, LPCSTR code, const float* part, const void* values, unsigned valuesSize, CString& error) PURE;
+    STDMETHOD (ChangeResizeShader) (LPCWSTR name, const float* part, const void* values, unsigned valuesSize) PURE;
+    STDMETHOD (ClearResizeShader) () PURE;
 };
 
 //

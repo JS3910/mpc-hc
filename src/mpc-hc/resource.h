@@ -1913,6 +1913,17 @@
 #define IDS_FAVORITES_ADD_PROMPT        58065
 #define IDS_FAVORITES_ADD_PATH          58066
 
+// VR view: commands 42000 to 42099, texts 42100 to 42199, away from the numbers that are given out next
+#define ID_VRVIEW_TOGGLE                42000
+#define IDS_VRVIEW_TOGGLE               42100
+#define IDS_VRVIEW_ON                   42101
+#define IDS_VRVIEW_180                  42102
+#define IDS_VRVIEW_SIDE_BY_SIDE         42103
+#define IDS_VRVIEW_OFF                  42104
+#define IDS_VRVIEW_FILES_ONLY           42105
+#define IDS_VRVIEW_NEEDS_RENDERER       42106
+#define IDS_VRVIEW_FAILED               42107
+
 // Next default values for new objects
 // 
 #ifdef APSTUDIO_INVOKED

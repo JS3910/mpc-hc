@@ -4370,6 +4370,18 @@ BEGIN
     IDS_AUDIO_BOOST_WARNING "WARNING: Boosting audio volume can in some situations have a negative effect on audio quality due to overflow.\n\nThere are two better and safer methods for increasing volume:\n1) Enabling mixing in the internal audio decoder settings.\nInternal Filters > Audio Decoder > Mixing\nThis is recommended if you have stereo speakers or headphones.\nTo increase loudness of voices, set center mix level to 1.0 in the mixing settings.\n2) Enable Normalize"
 END
 
+STRINGTABLE
+BEGIN
+    IDS_VRVIEW_TOGGLE       "VR view: on/off"
+    IDS_VRVIEW_ON           "VR %1 %2"
+    IDS_VRVIEW_180          "180°"
+    IDS_VRVIEW_SIDE_BY_SIDE "side by side"
+    IDS_VRVIEW_OFF          "VR view off"
+    IDS_VRVIEW_FILES_ONLY   "VR view works with video files and web addresses only"
+    IDS_VRVIEW_NEEDS_RENDERER "VR view needs MPC Video Renderer with Direct3D 11"
+    IDS_VRVIEW_FAILED       "VR view could not be switched on: %1"
+END
+
 #endif    // English (United States) resources
 /////////////////////////////////////////////////////////////////////////////
 

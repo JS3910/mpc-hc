@@ -62,3 +62,7 @@ interface __declspec(uuid("37CBDF10-D65E-4E5A-8F37-40E0C8EA1695")) IExFilterConf
 // cmd_redraw      bool  MpcVideoRenderer  set      true
 // playbackState   int   MpcVideoRenderer  get      0-State_Stopped, 1-State_Paused, 2-State_Running
 // rotation        int   MpcVideoRenderer  get      0, 90, 180, 270 (reserved)
+// resizeShader           bool    MpcVideoRenderer  get  whether there is a shader in place of the resize step, E_NOTIMPL in Direct3D 9
+// cmd_setResizeShader    bin     MpcVideoRenderer  set  pieces: NAME (UTF-16), CODE (HLSL), PART (4 floats), VALS (up to 256 bytes); without CODE, what is left out stays as it is
+// cmd_clearResizeShader  bool    MpcVideoRenderer  set  true
+// resizeShaderError      string  MpcVideoRenderer  get  the compiler's text for the last cmd_setResizeShader

@@ -2525,7 +2525,14 @@ bool CSubtitleController::ApplySubtitleRenderingParameters(ISubStream* pSubStrea
             szVideoFrame = m_graph.m_pCAP->GetVideoSize(false);
         }
 
-        if (s.bSubtitleARCompensation && szAspectRatio.cx && szAspectRatio.cy && szVideoFrame.cx && szVideoFrame.cy && bKeepAspectRatio) {
+        if (m_frame.m_vr.IsOn()) {
+            // the flattened picture has square pixels and the shape of the window, not that of the frame
+            CRect windowRect, videoRect;
+            m_graph.m_pCAP->GetPosition(windowRect, videoRect);
+            if (!videoRect.IsRectEmpty()) {
+                szVideoFrame.cx = MulDiv(szVideoFrame.cy, videoRect.Width(), videoRect.Height());
+            }
+        } else if (s.bSubtitleARCompensation && szAspectRatio.cx && szAspectRatio.cy && szVideoFrame.cx && szVideoFrame.cy && bKeepAspectRatio) {
             if (pRTS->m_layoutRes.cx > 0) {
                 dPARCompensation = (double)szAspectRatio.cx * pRTS->m_layoutRes.cy / (szAspectRatio.cy * pRTS->m_layoutRes.cx);
             } else {
