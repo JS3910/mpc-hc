@@ -227,3 +227,18 @@ TEST(Sampling, AnEvenPictureStaysEven)
         ASSERT_NEAR(p.r, 1, 0.5 / 1023); // half a step of a ten-bit picture
     }
 }
+
+TEST(Sampling, TheEdgeShowsNothingOfTheOtherEyesColour)
+{
+    // Colour has half the resolution of brightness. Where the renderer converts it with shaders, the
+    // column of one eye that lies next to the other eye's picture gets some of the colour there.
+    const Picture frame = Paint([](const Place& place) {
+        const bool outermost = place.x < 1 || place.x > eyeSize - 1;
+        return outermost ? Pixel{ 1, 0, 0, 1 } : Pixel{ 0.5f, 0.5f, 0.5f, 1 };
+    });
+    for (const double yaw : { -90, 90 }) {
+        for (const Pixel& p : Show(frame, Look(yaw, 0, 30)).pixels) {
+            ASSERT_NEAR(p.r, p.g, 1e-6) << "yaw " << yaw;
+        }
+    }
+}

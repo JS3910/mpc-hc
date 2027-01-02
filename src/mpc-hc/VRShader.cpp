@@ -65,7 +65,9 @@ float3 filtered(float2 p, float2 reach)
         const float row = weight((y - p.y) / reach.y);
         [loop] for (float x = first.x; x < last.x; x++) {
             const float w = row * weight((x - p.x) / reach.x);
-            sum += w * tex.Load(int3(clamp(float2(x, y), 0, size.xy - 1), 0)).rgb;
+            // Not from the outermost columns: where the renderer converts the colours with shaders,
+            // the one next to the other eye's picture has some of that picture's colour in it.
+            sum += w * tex.Load(int3(clamp(x, 1, size.x - 2), clamp(y, 0, size.y - 1), 0)).rgb;
             total += w;
         }
     }

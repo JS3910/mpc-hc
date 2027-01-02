@@ -167,13 +167,13 @@ TEST(Picture, EveryPixelShowsItsDirectionInTheLeftEyeOrBlack)
                     const bool atPole = std::hypot(expected.right, expected.ahead) < 3 * perPixel;
                     ASSERT_NEAR(Length(seen), share, atPole ? 0.05 : 0.01) << "pixel " << x << ", " << y;
                     if (expected.ahead > 0) {
-                        // Within two texels of its edge, or two pixels where those are larger, the
-                        // picture falls behind, because its outermost texels stand in for the
-                        // missing ones beyond.
+                        // At the edge the picture shows its last column but one, the middle of which
+                        // is one and a half texels away. The filter notices that from two and a half
+                        // texels before the edge on, or as many window pixels where those are larger.
                         const double texel = 180.0 / eyeSize, pixel = perPixel / Length(expected) / rad;
                         const double fromEdge = asin(expected.ahead / Length(expected)) / rad;
-                        const bool atEdge = fromEdge < 2 * std::max(texel, pixel);
-                        ASSERT_LT(DegreesBetween(seen, expected), atEdge ? 0.1 : 0.01) << "pixel " << x << ", " << y;
+                        const bool atEdge = fromEdge < 2.5 * std::max(texel, pixel);
+                        ASSERT_LT(DegreesBetween(seen, expected), atEdge ? 1.5 * texel + 0.01 : 0.01) << "pixel " << x << ", " << y;
                     }
                     ASSERT_EQ(p.a, 1) << "pixel " << x << ", " << y;
                 }
