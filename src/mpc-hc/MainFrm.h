@@ -797,6 +797,7 @@ public:
     void ToggleD3DFullscreen(bool fSwitchScreenResWhenHasTo);
     void MoveVideoWindow(bool fShowStats = false, bool bSetStoppedVideoRect = false);
     void SetPreviewVideoPosition();
+    void UpdatePreviewGeometry();
 
     void RepaintVideo(const bool bForceRepaint = false);
     void HideVideoWindow(bool fHide);

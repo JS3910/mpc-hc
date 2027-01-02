@@ -9949,6 +9949,21 @@ void CMainFrame::SetPreviewVideoPosition() {
     }
 }
 
+// After a rotation. A visible preview is hidden until the mouse moves.
+void CMainFrame::UpdatePreviewGeometry()
+{
+    if (GetLoadState() != MLS::LOADED || !m_previewGraph.m_pCAP2) {
+        return;
+    }
+
+    PreviewWindowHide();
+    m_wndPreView.SetWindowSize();
+    SetPreviewVideoPosition();
+    //adipose: using defaultvideoangle instead of videoangle, as some oddity with AR shows up when using normal rotate with EVRCP.
+    //Since we only need to support 4 angles, this will work, but it *should* work with SetVideoAngle...
+    m_previewGraph.m_pCAP2->SetDefaultVideoAngle(Vector(Vector::DegToRad(nearest90(m_geometry.m_AngleX)), Vector::DegToRad(nearest90(m_geometry.m_AngleY)), Vector::DegToRad(GetDefaultVideoAngle() + nearest90(m_geometry.m_AngleZ))));
+}
+
 void CMainFrame::HideVideoWindow(bool fHide)
 {
     CRect wr;
