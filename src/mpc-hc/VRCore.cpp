@@ -1,0 +1,68 @@
+/*
+ * (C) 2027 see Authors.txt
+ *
+ * This file is part of MPC-HC.
+ *
+ * MPC-HC is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * MPC-HC is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "stdafx.h"
+#include "VRCore.h"
+#include <cmath>
+
+namespace VR
+{
+    static constexpr double PI = 3.14159265358979323846;
+    static constexpr double RAD = PI / 180;
+
+    void View::TurnTo(double yaw, double pitch)
+    {
+        m_yaw = yaw;
+        m_pitch = pitch;
+    }
+
+    void View::SetFoV(double fov)
+    {
+        m_fov = fov;
+    }
+
+    Part View::FramePart() const
+    {
+        return { 0, 0, 0.5f, 1 };
+    }
+
+    ShaderValues View::Values() const
+    {
+        // the window stands at a distance of 1, upright on the direction
+        const double sinYaw = sin(m_yaw * RAD), cosYaw = cos(m_yaw * RAD);
+        const double sinPitch = sin(m_pitch * RAD), cosPitch = cos(m_pitch * RAD);
+        const double height = 2 * tan(m_fov * RAD / 2);
+
+        ShaderValues v = {};
+        v.right[0] = float(height * cosYaw);
+        v.right[2] = float(-height * sinYaw);
+        v.down[0] = float(height * sinYaw * sinPitch);
+        v.down[1] = float(-height * cosPitch);
+        v.down[2] = float(height * cosYaw * sinPitch);
+        v.ahead[0] = float(sinYaw * cosPitch);
+        v.ahead[1] = float(sinPitch);
+        v.ahead[2] = float(cosYaw * cosPitch);
+        v.scale[0] = float(1 / PI);
+        v.scale[1] = float(-1 / PI);
+        v.edge[0] = float(PI / 2);
+        v.edge[1] = 1e9f; // no edge: the picture reaches straight up and straight down
+        return v;
+    }
+}

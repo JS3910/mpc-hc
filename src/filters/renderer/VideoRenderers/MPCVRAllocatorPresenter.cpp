@@ -577,6 +577,79 @@ STDMETHODIMP CMPCVRAllocatorPresenter::AddPixelShader(int target, LPCWSTR name, 
 	return hr;
 }
 
+STDMETHODIMP_(bool) CMPCVRAllocatorPresenter::CanSetResizeShader()
+{
+    if (CComQIPtr<IExFilterConfig> pIExFilterConfig = m_pMPCVR) {
+        bool filled = false;
+        return S_OK == pIExFilterConfig->Flt_GetBool("resizeShader", &filled);
+    }
+    return false;
+}
+
+HRESULT CMPCVRAllocatorPresenter::SendResizeShader(LPCWSTR name, LPCSTR code, const float* part, const void* values, unsigned valuesSize)
+{
+    CComQIPtr<IExFilterConfig> pIExFilterConfig = m_pMPCVR;
+    if (!pIExFilterConfig) {
+        return E_NOTIMPL;
+    }
+
+    std::vector<BYTE> chunks;
+    auto add = [&](uint32_t type, const void* data, size_t size) {
+        if (size) { // the renderer stops reading at an empty chunk
+            const size_t pos = chunks.size();
+            chunks.resize(pos + 8 + size);
+            WriteChunk(&chunks[pos], type, (int32_t)size, (BYTE*)data);
+        }
+    };
+    if (name) {
+        add(FCC('NAME'), name, wcslen(name) * sizeof(wchar_t));
+    }
+    if (code) {
+        add(FCC('CODE'), code, strlen(code));
+    }
+    add(FCC('PART'), part, 4 * sizeof(float));
+    add(FCC('VALS'), values, valuesSize);
+
+    HRESULT hr = pIExFilterConfig->Flt_SetBin("cmd_setResizeShader", chunks.data(), (int)chunks.size());
+    if (SUCCEEDED(hr)) {
+        m_bOtherTransform = true;
+    }
+    return hr;
+}
+
+STDMETHODIMP CMPCVRAllocatorPresenter::SetResizeShader(LPCWSTR name, LPCSTR code, const float* part, const void* values, unsigned valuesSize, CString& error)
+{
+    HRESULT hr = SendResizeShader(name, code, part, values, valuesSize);
+    if (FAILED(hr)) {
+        if (CComQIPtr<IExFilterConfig> pIExFilterConfig = m_pMPCVR) {
+            LPWSTR text = nullptr;
+            unsigned chars = 0;
+            if (S_OK == pIExFilterConfig->Flt_GetString("resizeShaderError", &text, &chars) && text) {
+                error.SetString(text, chars);
+                LocalFree(text);
+            }
+        }
+    }
+    return hr;
+}
+
+STDMETHODIMP CMPCVRAllocatorPresenter::ChangeResizeShader(LPCWSTR name, const float* part, const void* values, unsigned valuesSize)
+{
+    return SendResizeShader(name, nullptr, part, values, valuesSize);
+}
+
+STDMETHODIMP CMPCVRAllocatorPresenter::ClearResizeShader()
+{
+    HRESULT hr = E_NOTIMPL;
+    if (CComQIPtr<IExFilterConfig> pIExFilterConfig = m_pMPCVR) {
+        hr = pIExFilterConfig->Flt_SetBool("cmd_clearResizeShader", true);
+        if (SUCCEEDED(hr)) {
+            m_bOtherTransform = true;
+        }
+    }
+    return hr;
+}
+
 STDMETHODIMP_(bool) CMPCVRAllocatorPresenter::DisplayChange()
 {
 	if (CComQIPtr<IExFilterConfig> pIExFilterConfig = m_pMPCVR) {

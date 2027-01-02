@@ -99,10 +99,15 @@ namespace DSObjects
         STDMETHODIMP ClearPixelShaders(int target) override;
         STDMETHODIMP AddPixelShader(int target, LPCWSTR name, LPCSTR profile, LPCSTR sourceCode) override;
         STDMETHODIMP_(bool) ToggleStats() override;
+        STDMETHODIMP_(bool) CanSetResizeShader() override;
+        STDMETHODIMP SetResizeShader(LPCWSTR name, LPCSTR code, const float* part, const void* values, unsigned valuesSize, CString& error) override;
+        STDMETHODIMP ChangeResizeShader(LPCWSTR name, const float* part, const void* values, unsigned valuesSize) override;
+        STDMETHODIMP ClearResizeShader() override;
         static bool HasInternalMPCVRFilter();
         static HRESULT InstantiateInternalMPCVR(CComPtr<IUnknown>& m_pMPCVR, LPUNKNOWN pUnkOuter);
         static bool IsSafeForCapture();
     protected:
+        HRESULT SendResizeShader(LPCWSTR name, LPCSTR code, const float* part, const void* values, unsigned valuesSize);
         static bool CheckVersion(CString filterPath);
     };
 }

@@ -48,6 +48,7 @@
 #include "ApiBridge.h"
 #include "SubtitleController.h"
 #include "ShaderController.h"
+#include "VRController.h"
 #include "CommandLine.h"
 #include "TimerWrappers.h"
 #include "OSD.h"
@@ -349,6 +350,7 @@ public:
     CApiBridge m_api;
     CSubtitleController m_subs;
     CShaderController m_shaders;
+    CVRController m_vr;
     CCommandLine m_cmdline;
 private:
 
